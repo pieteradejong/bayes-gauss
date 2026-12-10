@@ -10,6 +10,8 @@ from sklearn.gaussian_process.kernels import RBF
 
 from .library import analyze_text_entropy
 
+MAX_TEXT_LENGTH = 10_000
+
 app = FastAPI()
 
 # ✅ Allow frontend to talk to backend locally
@@ -23,12 +25,12 @@ app.add_middleware(
 
 # 🏥 Health Check Endpoints
 @app.get("/health")
-def health_check():
+def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
 @app.get("/health/model")
-def model_health():
+def model_health() -> dict[str, str]:
     return {"model": "ready"}
 
 
@@ -65,7 +67,7 @@ class EntropyResponse(BaseModel):
 
 # 🔮 Prediction Endpoint
 @app.post("/predict", response_model=PredictResponse)
-def predict(request: PredictRequest):
+def predict(request: PredictRequest) -> PredictResponse:
     if not request.points:
         # Return empty/default grid if no points provided
         x_grid = np.linspace(-5, 5, 20)
@@ -110,7 +112,7 @@ def predict(request: PredictRequest):
 
 # 📊 Text Entropy Endpoint
 @app.post("/text/entropy", response_model=EntropyResponse)
-def calculate_text_entropy(request: EntropyRequest):
+def calculate_text_entropy(request: EntropyRequest) -> EntropyResponse:
     """
     Calculate Shannon entropy and character frequency analysis for input text.
     """
@@ -123,7 +125,7 @@ def calculate_text_entropy(request: EntropyRequest):
             )
 
         # Check for reasonable text length (prevent abuse)
-        if len(request.text) > 10000:
+        if len(request.text) > MAX_TEXT_LENGTH:
             raise HTTPException(
                 status_code=400,
                 detail="Text too long. Maximum length is 10,000 characters.",
@@ -133,7 +135,9 @@ def calculate_text_entropy(request: EntropyRequest):
         result = analyze_text_entropy(request.text)
         return EntropyResponse(**result)
 
+    except HTTPException:
+        raise
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Internal server error")
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception:
+        raise HTTPException(status_code=500, detail="Internal server error") from None

@@ -25,7 +25,6 @@ function App() {
 
   // Probability simplex visualization state
   const [simplexData, setSimplexData] = useState(null);
-  const [selectedSimplexPoint, setSelectedSimplexPoint] = useState(null);
 
   // Debounce ref
   const debounceRef = useRef();
@@ -118,39 +117,6 @@ function App() {
       entropy: calculateShannonEntropy(text),
       text: text,
     };
-  };
-
-  const generateSimplexGrid = () => {
-    const grid = [];
-    const step = 0.1;
-
-    for (let p1 = 0; p1 <= 1; p1 += step) {
-      for (let p2 = 0; p2 <= 1 - p1; p2 += step) {
-        const p3 = 1 - p1 - p2;
-        if (p3 >= 0) {
-          const entropy = calculateEntropyFromProbabilities([p1, p2, p3]);
-          grid.push({
-            x: p1,
-            y: p2,
-            z: p3,
-            entropy: entropy,
-            color: getEntropyColor(entropy),
-          });
-        }
-      }
-    }
-
-    return grid;
-  };
-
-  const calculateEntropyFromProbabilities = (probs) => {
-    let entropy = 0;
-    for (const p of probs) {
-      if (p > 0) {
-        entropy -= p * Math.log2(p);
-      }
-    }
-    return entropy;
   };
 
   const getEntropyColor = (entropy) => {

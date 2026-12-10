@@ -17,14 +17,14 @@ def test_app_config_defaults() -> None:
     assert config.ENV == "development"
     assert config.DEBUG is False
     assert config.APP_NAME == "Python Base App"
-    assert config.API_HOST == "0.0.0.0"
+    assert config.API_HOST == "127.0.0.1"
     assert config.API_PORT == DEFAULT_API_PORT
     assert config.LOG_LEVEL == "INFO"
 
 
 def test_app_config_env_override(temp_env_file: Path) -> None:
     """Test environment variable overrides."""
-    config = AppConfig(_env_file=str(temp_env_file))
+    config = AppConfig(_env_file=str(temp_env_file))  # type: ignore[call-arg]
     assert config.ENV == "testing"
     assert config.DEBUG is True
     assert config.APP_NAME == "Test App"

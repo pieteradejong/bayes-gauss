@@ -8,7 +8,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from pydantic import Field, validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 """
@@ -20,29 +20,34 @@ class AppConfig(BaseSettings):
     """Application configuration with environment variable support."""
 
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", case_sensitive=True, extra="ignore"
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="ignore",
+        populate_by_name=True,
     )
 
     # Environment
-    ENV: str = Field(default="development", env="APP_ENV")
-    DEBUG: bool = Field(default=False, env="APP_DEBUG")
+    ENV: str = Field(default="development", validation_alias="APP_ENV")
+    DEBUG: bool = Field(default=False, validation_alias="APP_DEBUG")
 
     # Application
-    APP_NAME: str = Field(default="Python Base App", env="APP_NAME")
-    APP_VERSION: str = Field(default="0.1.0", env="APP_VERSION")
+    APP_NAME: str = Field(default="Python Base App")
+    APP_VERSION: str = Field(default="0.1.0")
 
     # API
-    API_HOST: str = Field(default="0.0.0.0", env="API_HOST")
-    API_PORT: int = Field(default=8000, env="API_PORT")
+    API_HOST: str = Field(default="127.0.0.1")
+    API_PORT: int = Field(default=8000)
 
     # Logging
-    LOG_LEVEL: str = Field(default="INFO", env="LOG_LEVEL")
+    LOG_LEVEL: str = Field(default="INFO")
     LOG_FORMAT: str = Field(
-        default="%(asctime)s - %(name)s - %(levelname)s - %(message)s", env="LOG_FORMAT"
+        default="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     )
-    LOG_FILE: Path | None = Field(default=None, env="LOG_FILE")
+    LOG_FILE: Path | None = Field(default=None)
 
-    @validator("ENV")
+    @field_validator("ENV")
+    @classmethod
     def validate_env(cls, v: str) -> str:
         """Validate environment setting."""
         allowed = {"development", "testing", "production"}
@@ -50,7 +55,8 @@ class AppConfig(BaseSettings):
             raise ValueError(f"ENV must be one of {allowed}")
         return v
 
-    @validator("LOG_LEVEL")
+    @field_validator("LOG_LEVEL")
+    @classmethod
     def validate_log_level(cls, v: str) -> str:
         """Validate log level setting."""
         allowed = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
@@ -79,7 +85,7 @@ def setup_logging(config: AppConfig) -> None:
     Args:
         config: Application configuration object
     """
-    log_handlers = []
+    log_handlers: list[logging.Handler] = []
 
     # Console handler
     console_handler = logging.StreamHandler()
@@ -154,7 +160,7 @@ def load_json_config(file_path: str) -> dict[str, Any]:
     """
     try:
         with open(file_path, encoding="utf-8") as f:
-            config_data = json.load(f)
+            config_data: dict[str, Any] = json.load(f)
 
         # Validate required fields
         required_fields = {"CANDIDATE_ID"}
